@@ -269,17 +269,16 @@ func convertResponsesCustomToolToOpenAIChat(tool ojson.Result, overrideName stri
 	}
 	chatToolDoc := ojson.NewDocString(`{"type":"function","function":{"name":"","description":"","parameters":{"type":"object","properties":{"input":{"type":"string"}},"required":["input"]}}}`)
 	_ = chatToolDoc.Set("function.name", name)
-	if description := responsesToolDescription(tool); description != "" {
+	if applypatch.IsCustomTool(tool) {
+		_ = chatToolDoc.Set("function.description", applypatch.Description(tool))
+		_ = chatToolDoc.SetRawBytes("function.parameters", applypatch.Parameters())
+	} else if description := util.ResponsesCustomToolDescription(tool); description != "" {
 		_ = chatToolDoc.Set("function.description", description)
 	} else {
 		// Strict upstreams (e.g. OpenCode Zen free tier) require a non-empty
 		// function description even though the OpenAI Responses API treats it
 		// as optional; keep a placeholder so the request is not rejected.
 		_ = chatToolDoc.Set("function.description", "Tool "+name)
-	}
-	if applypatch.IsCustomTool(tool) {
-		_ = chatToolDoc.Set("function.description", applypatch.Description(tool))
-		_ = chatToolDoc.SetRawBytes("function.parameters", applypatch.Parameters())
 	}
 	return chatToolDoc.Bytes(), true
 }
